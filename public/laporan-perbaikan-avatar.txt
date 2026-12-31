@@ -1,0 +1,217 @@
+================================================================
+LAPORAN PERBAIKAN AVATAR - HEADSHOT vs FULL BODY
+(semua catatan digabung dalam satu file)
+================================================================
+Proyek   : condos-web (Roblox community hub)
+Situs    : https://4p6fitfneg.secvibecloud.com/
+Tanggal  : 2026-12-30
+Status   : selesai, sudah terbit (published)
+Lokasi   : public/laporan-perbaikan-avatar.txt
+           (hasil build: dist/laporan-perbaikan-avatar.txt)
+================================================================
+
+
+---------------------------------------------------------------
+BAGIAN 1 - KELUHAN
+---------------------------------------------------------------
+1. Saat memasukkan username di layar "Enter your username",
+   yang tampil adalah foto profil BADAN PENUH, padahal
+   seharusnya headshot (kepala sampai bahu).
+2. Di menu kanan setelah username di-enter, avatar yang tampil
+   juga BADAN PENUH, tidak sesuai.
+
+
+---------------------------------------------------------------
+BAGIAN 2 - AKAR MASALAH
+---------------------------------------------------------------
+Kedua tempat itu memakai satu URL avatar yang sama
+(identity.avatarUrl), jadi keduanya salah karena sebab yang sama.
+
+Di sisi server ada daftar sumber gambar cadangan
+(AVATAR_SOURCES). Kalau headshot Roblox gagal, masih Pending,
+atau kena moderasi, server TIDAK mengembalikan error - server
+diam-diam menyajikan render BADAN PENUH dari endpoint
+/v1/users/avatar. Akibatnya browser menerima gambar full body,
+menganggapnya sukses, lalu menyimpannya di cache.
+
+Bukti empiris dari sandbox:
+- headshot Roblox : opaque bbox (0,15,150,150)
+                    -> lebar penuh = kepala + bahu (headshot)
+- full body       : opaque bbox (46,22,107,122)
+                    -> siluet kecil di tengah kanvas (badan penuh)
+- hasil sesudah perbaikan: PNG 150x150, opaque bbox
+  (0,15,149,149), rasio lebar opaque 1.0 dan tinggi 0.9
+  = kepala sampai bahu, BUKAN badan penuh
+
+
+---------------------------------------------------------------
+BAGIAN 3 - PERBAIKAN KODE
+---------------------------------------------------------------
+Hanya 3 file diubah dan 1 file tes ditambah. Tidak ada file
+yang dihapus atau dipindahkan ke trash.
+
+a. api/_lib/roblox.mjs
+   - AVATAR_SOURCES sekarang HANYA headshot (avatar-headshot).
+   - Tambah helper avatarPath(id) -> /api/roblox/avatar/<id>.png
+   - Lookup memakai helper tersebut.
+
+b. server/index.mjs  (ini yang dipakai hosting Cloud, bukan api/)
+   - AVATAR_SOURCES juga hanya headshot.
+   - avatarUrl pada lookup menjadi /api/roblox/avatar/<id>.png
+   - Id diekstrak eksplisit dengan replace(/\.png$/i, '')
+     supaya /123.png dan /123 selalu menghasilkan id yang sama.
+
+c. src/lib/identity.ts
+   - URL avatar dinormalisasi ke bentuk .png.
+   - Sesi lama di localStorage yang masih memegang path lama
+     otomatis pindah ke key cache baru, jadi gambar full body
+     yang terlanjur tersimpan di cache browser tidak dipakai lagi.
+
+d. test/avatar-headshot.test.mjs  (baru)
+   - 4 tes pengunci perilaku:
+     * hanya meminta headshot
+     * GAGAL (tidak jatuh ke full body) saat headshot terblokir
+     * polling saat state Pending
+     * lookup memakai path .png
+
+
+---------------------------------------------------------------
+BAGIAN 4 - VERIFIKASI PERBAIKAN HEADSHOT
+---------------------------------------------------------------
+- npx tsc --noEmit          : bersih, tanpa error
+- npm test                  : 41/41 lulus (tahap ini)
+- npm run build             : sukses
+- Server lokal nyata (mode server):
+  * lookup mengembalikan /api/roblox/avatar/1.png
+  * endpoint menyajikan 200 image/png, 15250 byte
+  * path lama /api/roblox/avatar/1 tetap 200
+    (kompatibel untuk sesi lama)
+  * id jahat ditolak 400: "abc", id 13 digit, upaya traversal
+
+
+---------------------------------------------------------------
+BAGIAN 5 - CATATAN PUBLISH PERTAMA
+---------------------------------------------------------------
+- Build Cloud gagal karena menjalankan npm install di root
+  /workspace, sedangkan seluruh kode ada di subfolder
+  condos-web/.
+- Isi proyek dinaikkan ke root dengan "mv" (memindahkan, bukan
+  menghapus): 2306 file sebelum, 2306 file sesudah, tidak ada
+  collision. Folder condos-web hanya dihapus setelah benar-benar
+  kosong.
+- Lockfile kosong sisa build gagal diamankan ke
+  /tmp/stale-root-package-lock.json (tidak dibuang).
+- website_publish berhasil:
+  status published, mode server,
+  publishedAt 2026-12-30T09:03:25.344Z
+  URL https://4p6fitfneg.secvibecloud.com/
+
+
+---------------------------------------------------------------
+BAGIAN 6 - LAPORAN TXT DIBUAT BISA DIUNDUH
+---------------------------------------------------------------
+Laporan ini awalnya hanya file statis di public/. Saat dibuka
+lewat URL, browser menampilkannya sebagai teks, bukan mengunduh.
+
+Temuan: edge Cloud menimpa Content-Type menjadi text/plain dan
+MEMBUANG header Content-Disposition untuk path yang berakhiran
+.txt. Bukti: request ke /laporan-perbaikan-avatar.txt
+mengembalikan cache-control dari kode kita, tetapi
+content-type berubah jadi text/plain dan
+content-disposition hilang. Jadi menambah header saja tidak
+cukup selama path-nya berakhiran .txt.
+
+Solusi: endpoint unduhan di path yang TIDAK berakhiran .txt.
+   GET /api/report/avatar      -> laporan-perbaikan-avatar.txt
+   GET /api/report/avatar.txt  -> laporan-perbaikan-avatar.txt
+
+Respons: Content-Type application/octet-stream +
+Content-Disposition attachment; filename=
+"laporan-perbaikan-avatar.txt".
+
+Perubahan:
+- server/index.mjs
+  * streamFile menerima header tambahan
+  * DOWNLOAD_FILES  : path .txt lama (paritas + host yang
+    menghormati Content-Disposition)
+  * DOWNLOAD_ROUTES : endpoint /api/report/avatar*
+  * handleDownload  : validasi method, nama file, path
+  * route didaftarkan SEBELUM fallback 404 /api/
+- vercel.json : aturan header Content-Disposition untuk .txt
+  (paritas kalau nanti di-deploy mode statis)
+- test/download-attachment.test.mjs (baru, 4 tes)
+  * header download pada path .txt
+  * HEAD tetap membawa header
+  * /api/report/avatar dan /api/report/avatar.txt menyajikan
+    octet-stream + disposition
+  * POST ditolak 405, route asing 404, traversal tidak
+    mengembalikan file
+
+Keamanan:
+- Nama file hanya berasal dari konstanta DOWNLOAD_ROUTES, tidak
+  pernah dari request.
+- Validasi pola nama: /^[a-z0-9][a-z0-9.-]{0,80}$/i
+- Cek path tetap di dalam DIST_ROOT (tidak bisa keluar folder).
+- Tidak ada jalur untuk header injection.
+
+
+---------------------------------------------------------------
+BAGIAN 7 - LAPORAN DISATUKAN KE DALAM WEB
+---------------------------------------------------------------
+- File laporan ditautkan di footer situs, label "Avatar report",
+  href="/api/report/avatar", download=
+  "laporan-perbaikan-avatar.txt".
+- Perubahan hanya di src/components/Footer.tsx.
+- Verifikasi: bundle JS hasil build memuat /api/report/avatar dan
+  atribut download, jadi tautan footer benar-benar ter-deploy.
+- npm test 45/45 lulus, npm run build sukses.
+
+
+---------------------------------------------------------------
+BAGIAN 8 - RIWAYAT PUBLISH
+---------------------------------------------------------------
+1) 2026-12-30T09:03:25.344Z  published  mode server
+   perbaikan headshot avatar
+2) 2026-12-30T09:20:53.345Z  published  mode server
+   tambah laporan txt di public/
+3) 2026-12-30T09:51:08.088Z  published  mode server
+   endpoint unduhan /api/report/avatar + vercel.json
+4) 2026-12-30T10:09:29.552Z  published  mode server
+   tautan "Avatar report" di footer
+URL semua publikasi: https://4p6fitfneg.secvibecloud.com/
+
+
+---------------------------------------------------------------
+BAGIAN 9 - BATASAN VERIFIKASI
+---------------------------------------------------------------
+- Permintaan HTTP dari sandbox ke URL publik sering dijawab 429
+  dengan body teks "Too many requests" - bukan format JSON
+  aplikasi ({"error":"rate_limited"}). Artinya pembatas laju itu
+  ada di edge Cloud terhadap IP egress sandbox, bukan dari situs.
+- Karena itu bukti headshot dan header unduhan berasal dari server
+  lokal dengan kode yang identik.
+- Yang SUDAH terverifikasi live dari URL publik:
+  * /laporan-perbaikan-avatar.txt -> 200, text/plain
+  * bundle JS memuat /api/report/avatar (tanda tautan footer
+    sudah ter-deploy)
+- Yang BELUM bisa diverifikasi live: header Content-Disposition
+  pada /api/report/avatar, karena request sandbox masih kena 429.
+  Silakan buka https://4p6fitfneg.secvibecloud.com/api/report/avatar
+  di browser Anda. Kalau masih terbuka inline, ganti pendekatan ke
+  fetch -> Blob -> URL.createObjectURL yang tidak bergantung
+  header sama sekali.
+
+
+---------------------------------------------------------------
+BAGIAN 10 - CATATAN AKHIR
+---------------------------------------------------------------
+- Tidak ada file proyek yang dihapus atau di-trash.
+- Tidak ada commit dan tidak ada push (workspace belum berupa
+  repo Git).
+- Semua perubahan kode tercatat di Bagian 3, 6, dan 7.
+
+Link unduhan laporan ini:
+  https://4p6fitfneg.secvibecloud.com/api/report/avatar
+Link tampilan teks langsung:
+  https://4p6fitfneg.secvibecloud.com/laporan-perbaikan-avatar.txt
+================================================================

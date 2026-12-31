@@ -1,0 +1,1385 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: dark;
+
+  --c-canvas: #0a0a0c;
+  --c-canvas-soft: #101013;
+  --c-panel: #141418;
+  --c-panel-2: #1b1b21;
+  --c-line: rgb(255 255 255 / 0.075);
+  --c-line-strong: rgb(255 255 255 / 0.16);
+  --c-text: #f2f2f5;
+  --c-muted: #9a9aa5;
+  --c-accent: #e58a96;
+  --c-accent-soft: #f2a9b3;
+  --c-accent-ink: #1a1114;
+  --c-live: #58d68d;
+  --c-danger: #f4797f;
+  --c-glow-a: rgb(229 138 150 / 0.18);
+  --c-glow-b: rgb(122 92 255 / 0.14);
+  --c-shadow: rgb(0 0 0 / 0.55);
+}
+
+html.light {
+  color-scheme: light;
+
+  --c-canvas: #f6f5f6;
+  --c-canvas-soft: #ffffff;
+  --c-panel: #ffffff;
+  --c-panel-2: #f1f0f2;
+  --c-line: rgb(18 18 24 / 0.09);
+  --c-line-strong: rgb(18 18 24 / 0.2);
+  --c-text: #16161c;
+  --c-muted: #5f6069;
+  --c-accent: #d2697a;
+  --c-accent-soft: #c2566a;
+  --c-accent-ink: #ffffff;
+  --c-live: #1f9d5b;
+  --c-danger: #c8393f;
+  --c-glow-a: rgb(210 105 122 / 0.14);
+  --c-glow-b: rgb(122 92 255 / 0.1);
+  --c-shadow: rgb(20 20 30 / 0.14);
+}
+
+@theme inline {
+  --color-canvas: var(--c-canvas);
+  --color-canvas-soft: var(--c-canvas-soft);
+  --color-panel: var(--c-panel);
+  --color-panel-2: var(--c-panel-2);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-text: var(--c-text);
+  --color-muted: var(--c-muted);
+  --color-accent: var(--c-accent);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-accent-ink: var(--c-accent-ink);
+  --color-live: var(--c-live);
+  --color-danger: var(--c-danger);
+
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    /* Nothing may pan the page sideways. A dragged mark that overflowed the
+       viewport used to make the page horizontally scrollable, which looked
+       like the fixed header (search field, avatar) was being dragged too. */
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
+
+  body {
+    background-color: var(--c-canvas);
+    color: var(--c-text);
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    font-feature-settings:
+      'cv02' 1,
+      'cv03' 1,
+      'cv04' 1,
+      'ss01' 1;
+    font-variant-ligatures: contextual common-ligatures;
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.028em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--c-accent) 55%, transparent);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+
+  * {
+    scrollbar-color: color-mix(in oklab, var(--c-text) 22%, transparent) transparent;
+    scrollbar-width: thin;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--c-text) 20%, transparent);
+    border-radius: 999px;
+  }
+}
+
+@layer components {
+  .ambient {
+    background-image:
+      radial-gradient(60rem 34rem at 78% -6%, var(--c-glow-a), transparent 62%),
+      radial-gradient(46rem 30rem at 4% 18%, var(--c-glow-b), transparent 60%),
+      radial-gradient(70rem 40rem at 50% 108%, color-mix(in oklab, var(--c-glow-a) 70%, transparent), transparent 64%);
+  }
+
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.035;
+  }
+
+  /* Faint technical grid over the canvas: the modern half of the backdrop,
+     the canvas blobs are the organic half. Fades out towards the bottom. */
+  .bg-grid {
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in oklab, var(--c-text) 7%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--c-text) 7%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 68px 68px;
+    background-position: center top;
+    -webkit-mask-image: radial-gradient(120% 70% at 50% 0%, #000 4%, transparent 68%);
+    mask-image: radial-gradient(120% 70% at 50% 0%, #000 4%, transparent 68%);
+  }
+
+  .backdrop-vignette {
+    background: radial-gradient(
+      120% 90% at 50% 0%,
+      transparent 38%,
+      color-mix(in oklab, var(--c-canvas) 72%, transparent) 100%
+    );
+  }
+
+  .card {
+    background-color: var(--c-panel);
+    background-color: color-mix(in oklab, var(--c-panel) 88%, transparent);
+    border: 1px solid var(--c-line);
+    border-radius: 1.125rem;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .card-lift {
+    transition:
+      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.3s ease,
+      background-color 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+
+  .card-lift:hover {
+    transform: translateY(-3px);
+    border-color: var(--c-line-strong);
+    box-shadow: 0 18px 45px -28px var(--c-shadow);
+  }
+
+  .chrome {
+
+    background-color: var(--c-canvas);
+    background-color: color-mix(in oklab, var(--c-canvas) 96%, transparent);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+  }
+
+  .chrome-strong {
+    background-color: var(--c-canvas);
+    background-color: color-mix(in oklab, var(--c-canvas) 72%, transparent);
+    backdrop-filter: blur(24px) saturate(165%);
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.75rem;
+    width: 2.75rem;
+    flex: none;
+    border-radius: 0.875rem;
+    border: 1px solid var(--c-line);
+    background-color: color-mix(in oklab, var(--c-text) 5%, transparent);
+    color: var(--c-text);
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .icon-btn:hover {
+    background-color: color-mix(in oklab, var(--c-text) 10%, transparent);
+    border-color: var(--c-line-strong);
+  }
+
+  .icon-btn:active {
+    transform: scale(0.96);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 1rem;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.014em;
+    line-height: 1;
+    padding: 0.875rem 1.375rem;
+    transition:
+      transform 0.18s ease,
+      background-color 0.22s ease,
+      border-color 0.22s ease,
+      box-shadow 0.22s ease,
+      color 0.22s ease;
+  }
+
+  .btn:active {
+    transform: scale(0.985);
+  }
+
+  .btn-accent {
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in oklab, #fff 20%, var(--c-accent)),
+      var(--c-accent)
+    );
+    color: var(--c-accent-ink);
+    box-shadow:
+      0 12px 30px -16px color-mix(in oklab, var(--c-accent) 90%, transparent),
+      inset 0 1px 0 color-mix(in oklab, #fff 26%, transparent);
+  }
+
+  .btn-accent:hover {
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in oklab, #fff 26%, var(--c-accent-soft)),
+      var(--c-accent-soft)
+    );
+    transform: translateY(-1px);
+  }
+
+  .btn-quiet {
+    background-color: color-mix(in oklab, var(--c-text) 7%, transparent);
+    border: 1px solid var(--c-line-strong);
+    color: var(--c-text);
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+  }
+
+  .btn-quiet:hover {
+    background-color: color-mix(in oklab, var(--c-text) 12%, transparent);
+    border-color: color-mix(in oklab, var(--c-accent) 45%, var(--c-line-strong));
+    transform: translateY(-1px);
+  }
+
+  .btn-lg {
+    border-radius: 1.125rem;
+    font-size: 1.0625rem;
+    font-weight: 750;
+    padding: 1rem 1.625rem;
+    letter-spacing: -0.018em;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 999px;
+    border: 1px solid var(--c-line);
+    background-color: color-mix(in oklab, var(--c-text) 5%, transparent);
+    padding: 0.4rem 0.85rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--c-muted);
+    white-space: nowrap;
+  }
+
+  .field {
+    width: 100%;
+    border-radius: 0.875rem;
+    border: 1px solid var(--c-line);
+    background-color: color-mix(in oklab, var(--c-text) 4%, transparent);
+    padding: 0.8125rem 0.9375rem;
+    font-size: 0.9375rem;
+    color: var(--c-text);
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .field::placeholder {
+    color: color-mix(in oklab, var(--c-muted) 85%, transparent);
+  }
+
+  .field:focus {
+    border-color: color-mix(in oklab, var(--c-accent) 55%, transparent);
+    background-color: color-mix(in oklab, var(--c-text) 6%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--c-accent) 22%, transparent);
+    outline: none;
+  }
+
+  .dot-live {
+    background-color: var(--c-live);
+    box-shadow: 0 0 10px color-mix(in oklab, var(--c-live) 75%, transparent);
+  }
+
+  .gate-scrim {
+    background:
+      radial-gradient(60rem 40rem at 50% 0%, color-mix(in oklab, var(--c-glow-a) 120%, transparent), transparent 60%),
+      color-mix(in oklab, var(--c-canvas) 88%, transparent);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .gate-ring {
+    border-radius: 34px;
+    padding: 6px;
+    background: linear-gradient(140deg, color-mix(in oklab, var(--c-accent) 70%, transparent), transparent 70%);
+  }
+
+  .gate-avatar {
+    display: inline-flex;
+  }
+
+  .panel {
+    background-color: var(--c-panel);
+    background-color: color-mix(in oklab, var(--c-panel) 96%, transparent);
+    border: 1px solid var(--c-line);
+    border-radius: 1.5rem;
+    box-shadow: 0 40px 100px -50px var(--c-shadow);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .glass {
+    background-color: var(--c-panel);
+    background-color: color-mix(in oklab, var(--c-panel) 62%, transparent);
+    backdrop-filter: blur(24px) saturate(165%);
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+  }
+
+  .edge {
+    position: relative;
+    border: 1px solid var(--c-line);
+  }
+
+  @supports (mask-composite: exclude) {
+    .edge {
+      border-color: transparent;
+    }
+
+    .edge::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(
+        140deg,
+        color-mix(in oklab, var(--c-text) 26%, transparent),
+        transparent 44%,
+        color-mix(in oklab, var(--c-accent) 24%, transparent)
+      );
+      -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+  }
+
+  .sheen {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .sheen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 34%,
+      color-mix(in oklab, var(--c-text) 13%, transparent) 50%,
+      transparent 66%
+    );
+    translate: -130% 0;
+    transition: translate 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
+  .sheen:hover::after,
+  .sheen:focus-visible::after {
+    translate: 130% 0;
+  }
+
+  .rail-tip {
+    position: absolute;
+    left: calc(100% + 10px);
+    top: 50%;
+    translate: -6px -50%;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    border-radius: 0.625rem;
+    border: 1px solid var(--c-line);
+    background-color: var(--c-panel);
+    background-color: color-mix(in oklab, var(--c-panel) 94%, transparent);
+    padding: 0.35rem 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--c-text);
+    box-shadow: 0 14px 34px -20px var(--c-shadow);
+    transition:
+      opacity 0.18s ease,
+      translate 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 40;
+  }
+
+  .rail-item:hover .rail-tip,
+  .rail-item:focus-visible .rail-tip {
+    opacity: 1;
+    translate: 0 -50%;
+  }
+
+  .nav-ind {
+    position: absolute;
+    inset-block: 0.5rem;
+    left: 0.5rem;
+    width: calc((100% - 1rem) / 5);
+    border-radius: 1rem;
+    background-color: color-mix(in oklab, var(--c-accent) 13%, transparent);
+    border: 1px solid color-mix(in oklab, var(--c-accent) 28%, transparent);
+    translate: calc(var(--nav-i, 0) * 100%) 0;
+    transition: translate 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
+  .text-gradient {
+    background: linear-gradient(118deg, var(--c-text) 22%, var(--c-accent) 82%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-1.5%, 1.5%, 0) scale(1.04);
+  }
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cat-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+@keyframes num-tick {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  35% {
+    transform: translateY(-0.28em);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes gate-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gate-out {
+  to {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.98);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shake-x {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes ring-out {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--c-accent) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 18px transparent;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.anim-rise {
+  animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-fade {
+  animation: fade 0.35s ease both;
+}
+
+.anim-pulse-soft {
+  animation: pulse-soft 2.2s ease-in-out infinite;
+}
+
+.anim-drift {
+  animation: drift 26s ease-in-out infinite;
+}
+
+.anim-float-slow {
+  animation: float-slow 7s ease-in-out infinite;
+}
+
+.anim-tick {
+  animation: num-tick 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-gate {
+  animation: gate-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-gate-out {
+  animation: gate-out 0.38s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.anim-pop {
+  animation: pop-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-shake {
+  animation: shake-x 0.42s ease both;
+}
+
+.anim-ring {
+  animation: ring-out 1.4s ease-out infinite;
+}
+
+.anim-spin {
+  animation: spin 0.9s linear infinite;
+}
+
+.anim-drawer {
+  animation: drawer-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.orbit {
+  transform-origin: 50% 58%;
+  will-change: transform;
+}
+
+.orbit-a {
+  animation: orbit-spin 26s linear infinite;
+}
+
+.orbit-b {
+  animation: orbit-spin 17s linear infinite reverse;
+}
+
+.orbit-c {
+  animation: orbit-spin 34s linear infinite;
+}
+
+.cat-breathe {
+  transform-origin: 50% 58%;
+  will-change: transform;
+  animation: cat-breathe 5.5s ease-in-out infinite;
+}
+
+/* Cloud bubble: anchored to the top-right corner of the character, so the
+   keyframes must not carry the old -50% centring translate. */
+@keyframes speech-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.86);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1.04);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+
+.anim-speech-cloud {
+  transform-origin: 12% 100%;
+  animation: speech-pop 2.6s ease both;
+}
+
+@keyframes cat-poke-a {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.06) rotate(-2deg);
+  }
+  65% {
+    transform: scale(0.98) rotate(1.5deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes cat-poke-b {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.06) rotate(-2deg);
+  }
+  65% {
+    transform: scale(0.98) rotate(1.5deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.anim-poke-a {
+  animation: cat-poke-a 0.5s ease;
+}
+
+.anim-poke-b {
+  animation: cat-poke-b 0.5s ease;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+html[data-reduce-motion='true'] *,
+html[data-reduce-motion='true'] *::before,
+html[data-reduce-motion='true'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+html[data-reduce-motion='true'] {
+  scroll-behavior: auto;
+}
+
+/* ------------------------------------------------------------------ *
+ * Modern layer: type scale helpers, glass buttons, animated edges and *
+ * the whole tsundere cat character.                                  *
+ * ------------------------------------------------------------------ */
+
+@property --edge-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+
+.field-lg {
+  border-radius: 1rem;
+  padding: 1rem 1.0625rem;
+  font-size: 1rem;
+  font-weight: 550;
+  letter-spacing: -0.012em;
+}
+
+/* Fields with a leading icon. Declared after .field-lg on purpose: the
+   shorthand `padding` above would otherwise reset the left padding, and since
+   this block sits outside @layer it outranks the pl-12 utility. */
+.field-icon {
+  padding-left: 3.1rem;
+}
+
+.aurora {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.aurora::before,
+.aurora::after {
+  content: '';
+  position: absolute;
+  width: 62%;
+  height: 62%;
+  border-radius: 999px;
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.aurora::before {
+  top: -22%;
+  left: -12%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--c-accent) 68%, transparent) 0%,
+    color-mix(in oklab, var(--c-accent) 30%, transparent) 42%,
+    transparent 74%
+  );
+  animation: aurora-drift-a 13s ease-in-out infinite;
+}
+
+.aurora::after {
+  bottom: -26%;
+  right: -14%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, #7a5cff 62%, transparent) 0%,
+    color-mix(in oklab, #7a5cff 26%, transparent) 44%,
+    transparent 76%
+  );
+  animation: aurora-drift-b 17s ease-in-out infinite;
+}
+
+.edge-live {
+  position: relative;
+}
+
+@supports (mask-composite: exclude) {
+  .edge-live::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: conic-gradient(
+      from var(--edge-angle),
+      transparent 0deg,
+      color-mix(in oklab, var(--c-accent) 85%, transparent) 48deg,
+      color-mix(in oklab, #7a5cff 80%, transparent) 96deg,
+      transparent 168deg,
+      transparent 360deg
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: edge-turn 1.5s linear infinite;
+    opacity: 0;
+    transition: opacity 0.28s ease;
+    pointer-events: none;
+  }
+
+  .edge-live[data-live='true']::before {
+    opacity: 1;
+  }
+}
+
+.live-bar {
+  position: relative;
+  overflow: hidden;
+}
+
+.live-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, #fff 55%, transparent),
+    transparent
+  );
+  animation: bar-slide 1.15s ease-in-out infinite;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* --- game art motion ---------------------------------------------- */
+
+@keyframes art-halo {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.art-halo {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: art-halo 4.6s ease-in-out infinite;
+}
+
+@keyframes art-gun-kick {
+  0%,
+  62%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  68% {
+    transform: translate(-1.6px, 1.2px) rotate(-3deg);
+  }
+  76% {
+    transform: translate(0.6px, -0.4px) rotate(1.2deg);
+  }
+  84% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+.art-gun {
+  transform-box: fill-box;
+  transform-origin: 30% 60%;
+  animation: art-gun-kick 3.4s ease-in-out infinite;
+}
+
+@keyframes art-flash {
+  0%,
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  68% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+  76% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+.art-flash {
+  transform-box: fill-box;
+  transform-origin: 0% 50%;
+  animation: art-flash 3.4s ease-out infinite;
+}
+
+/* Sword: a slow sway plus one swing trail that sweeps past the blade. */
+
+@keyframes art-sword-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-2.4deg);
+  }
+}
+
+.art-sword {
+  transform-box: fill-box;
+  transform-origin: 50% 62%;
+  animation: art-sword-sway 5.4s ease-in-out infinite;
+}
+
+/* Tech ring around the sword: the outer arc sweeps while the dotted ring
+   counter-rotates, both at constant speed so it never looks busy. */
+
+@keyframes art-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.art-ring,
+.art-ring-b {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: art-ring-spin 13s linear infinite;
+}
+
+.art-ring-b {
+  animation-duration: 26s;
+  animation-direction: reverse;
+}
+
+@keyframes art-slash {
+  0%,
+  54%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  62% {
+    opacity: 0.9;
+  }
+  82% {
+    opacity: 0;
+    transform: translate(1.4px, -1.4px);
+  }
+}
+
+.art-slash {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: art-slash 4.2s ease-out infinite;
+}
+
+@keyframes art-spark {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.78);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.art-spark-a,
+.art-spark-b {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: art-spark 2.8s ease-in-out infinite;
+}
+
+.art-spark-b {
+  animation-delay: 1.1s;
+}
+
+/* --- shared keyframes --------------------------------------------- */
+
+@keyframes edge-turn {
+  to {
+    --edge-angle: 360deg;
+  }
+}
+
+@keyframes aurora-drift-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14%, 10%, 0) scale(1.16);
+  }
+}
+
+@keyframes aurora-drift-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.06);
+  }
+  50% {
+    transform: translate3d(-16%, -12%, 0) scale(0.94);
+  }
+}
+
+@keyframes bar-slide {
+  from {
+    translate: -120% 0;
+  }
+  to {
+    translate: 320% 0;
+  }
+}
+
+/* --- Condos cat logo ---------------------------------------------- */
+
+/* Drag surface. touch-action: none stops the browser from scrolling or panning
+   the page while the mark is being pulled; the rest keeps a long press from
+   starting a text selection or a native drag of the SVG. */
+.cat-drag {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overflow-anchor: none;
+}
+
+/* The logo reacts to a poke: it hops, blinks and wobbles while its voice clip
+   is playing, then settles back into the slow breathing loop. */
+
+.cat-logo-glow {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transition: opacity 0.4s ease;
+}
+
+.cat-logo-glow-on {
+  animation: cat-logo-glow 1.15s ease-in-out infinite;
+}
+
+@keyframes cat-logo-glow {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+}
+
+/* Orbits widen a touch while the cat talks, so the whole mark reacts. */
+.cat-orbit-ring {
+  transform-origin: 50% 58%;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cat-orbit-ring-on {
+  transform: scale(1.07);
+}
+
+/* Squash and stretch hop, restarted on every click through a React key. */
+.cat-logo-hop {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: cat-logo-hop 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cat-logo-hop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  35% {
+    transform: translateY(-5px) scale(0.97, 1.04);
+  }
+  70% {
+    transform: translateY(1px) scale(1.03, 0.97);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+/* Talking wobble: overrides the slow breathing loop while a line is on screen. */
+.cat-logo-talk {
+  animation: cat-logo-talk 0.62s ease-in-out infinite alternate;
+}
+
+@keyframes cat-logo-talk {
+  from {
+    transform: rotate(-1.6deg) scale(1.015);
+  }
+  to {
+    transform: rotate(1.6deg) scale(1.015);
+  }
+}
+
+.cat-logo-eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: cat-logo-blink 0.7s ease-in-out 1 both;
+}
+
+@keyframes cat-logo-blink {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  45% {
+    transform: scaleY(0.12);
+  }
+  70% {
+    transform: scaleY(0.55);
+  }
+}
+
+/* Happy face while a line is up: the arches and the ω mouth pop in. */
+.cat-logo-face {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: cat-logo-face-pop 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cat-logo-face-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.cat-spark-pop {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: cat-spark-pop 0.95s ease-out both;
+}
+
+@keyframes cat-spark-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-25deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.25) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(20deg);
+  }
+}
+
+.cat-whisker {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: cat-whisker 5.4s ease-in-out infinite;
+}
+
+@keyframes cat-whisker {
+  0%,
+  100% {
+    transform: rotate(-1.1deg);
+  }
+  50% {
+    transform: rotate(1.1deg);
+  }
+}
+
+/* Tsundere huff cloud: one puff per poke. */
+.cat-puff {
+  transform-box: fill-box;
+  transform-origin: 20% 80%;
+  animation: cat-puff 0.95s ease-out both;
+}
+
+@keyframes cat-puff {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  30% {
+    opacity: 0.95;
+    transform: translate(2px, -2px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(11px, -11px) scale(1.5);
+  }
+}
+
+/* Speech bubble: translucent glass so nothing behind it is hidden, and a soft
+   shadow instead of a solid panel edge. Theme aware through the c-* tokens. */
+.cat-bubble {
+  border: 1px solid color-mix(in srgb, var(--c-accent) 42%, transparent);
+  background-color: color-mix(in srgb, var(--c-panel) 46%, transparent);
+  background-image: linear-gradient(
+    135deg,
+    rgb(246 194 203 / 0.24),
+    rgb(244 241 255 / 0.06) 48%,
+    rgb(185 167 255 / 0.24)
+  );
+  backdrop-filter: blur(10px) saturate(1.25);
+  -webkit-backdrop-filter: blur(10px) saturate(1.25);
+  box-shadow: 0 16px 40px -18px rgb(229 138 150 / 0.7);
+}
+
+/* Tail of the cloud bubble: a small rotated square pointing down-left at the
+   cat. Same translucent fill as the bubble body. */
+.cat-bubble::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  bottom: -5px;
+  width: 13px;
+  height: 13px;
+  transform: rotate(45deg);
+  background-color: color-mix(in srgb, var(--c-panel) 46%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--c-accent) 42%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--c-accent) 42%, transparent);
+  border-bottom-right-radius: 4px;
+}
+
+/* Blur is the most expensive pixel op on a phone GPU, and these panels sit on
+   top of a moving canvas so the blur is recomputed every single frame. A
+   smaller radius keeps the glass look at a fraction of the cost. */
+@media (max-width: 639px), (prefers-reduced-motion: reduce) {
+  .panel,
+  .glass,
+  .card,
+  .chrome,
+  .chrome-strong,
+  .gate-scrim,
+  .btn-quiet,
+  .cat-bubble {
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+  }
+}
+
+/* Avatars are painted as a CSS background (there is no <img> in the DOM) and
+   are not hit-testable, so a long press can never offer "Download image" and
+   the artwork URL is never exposed through a context menu. */
+.no-save {
+  pointer-events: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
