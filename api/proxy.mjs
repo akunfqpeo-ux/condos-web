@@ -1,5 +1,12 @@
-const ALLOWED_HOSTS = new Set(['roblox.com.kg', 'www.roblox.com.kg']);
+const ALLOWED_EXACT = new Set(['roblox.com.kg', 'www.roblox.com.kg']);
+const ALLOWED_SUFFIX = ['.rbxcdn.com', 'rbxcdn.com'];
 const UPSTREAM = (process.env.UPSTREAM_PROXY_URL ?? '').trim().replace(/\/+$/, '');
+
+function hostAllowed(hostname) {
+  const h = hostname.toLowerCase();
+  if (ALLOWED_EXACT.has(h)) return true;
+  return ALLOWED_SUFFIX.some((s) => h === s.replace(/^\./, '') || h.endsWith(s));
+}
 
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
@@ -28,7 +35,9 @@ function rewriteHtml(html, target) {
   let out = html;
 
   out = out.replace(/https?:\/\/(?:www\.)?roblox\.com\.kg[^\s"'<>)]*/gi, (m) => proxyUrl(m));
+  out = out.replace(/https?:\/\/[a-z0-9.-]*rbxcdn\.com[^\s"'<>)]*/gi, (m) => proxyUrl(m));
   out = out.replace(/\/\/(?:www\.)?roblox\.com\.kg[^\s"'<>)]*/gi, (m) => proxyUrl('https:' + m));
+  out = out.replace(/\/\/[a-z0-9.-]*rbxcdn\.com[^\s"'<>)]*/gi, (m) => proxyUrl('https:' + m));
 
   out = out.replace(
     /\b(href|src|action)=(["'])(\/(?!api\/proxy)[^"']*)\2/gi,
@@ -38,6 +47,8 @@ function rewriteHtml(html, target) {
     /\b(href|src|action)=(["'])((?!https?:|\/\/|\/|#|javascript:|data:|blob:)[^"']+)\2/gi,
     (_m, a, q, p) => `${a}=${q}${proxyUrl(new URL(p, target).toString())}${q}`,
   );
+
+  out = out.replace(/\bcontent=(["'])(https?:\/\/[^"']+)\1/gi, (_m, q, v) => `content=${q}${proxyUrl(v)}${q}`);
 
   out = out.replace(/\b(poster|data-src)=(["'])([^"']+)\2/gi, (_m, a, q, v) => {
     if (v.startsWith('data:') || v.startsWith('javascript:') || v.startsWith('blob:')) return _m;
@@ -68,6 +79,7 @@ function rewriteHtml(html, target) {
   out = out.replace(/<base\b[^>]*>/gi, '');
   out = out.replace(/<head([^>]*)>/i, `<head$1><base href="${origin}/">`);
   out = out.replace(/<meta[^>]+http-equiv=["']?Content-Security-Policy["']?[^>]*>/gi, '');
+  out = out.replace(/<meta[^>]+ng-csp[^>]*>/gi, '');
 
   const interceptor = `
 <script>
@@ -159,7 +171,7 @@ export default async function handler(req, res) {
   } catch {
     return send(res, 400, 'Bad url');
   }
-  if (target.protocol !== 'https:' || !ALLOWED_HOSTS.has(target.hostname)) {
+  if (target.protocol !== 'https:' || !hostAllowed(target.hostname)) {
     return send(res, 400, 'Host not allowed');
   }
 
