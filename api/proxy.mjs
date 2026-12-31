@@ -1,4 +1,5 @@
 const ALLOWED_HOSTS = new Set(['roblox.com.kg', 'www.roblox.com.kg']);
+const UPSTREAM = (process.env.UPSTREAM_PROXY_URL ?? '').trim().replace(/\/+$/, '');
 
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
@@ -23,8 +24,7 @@ function rewriteCss(css, origin) {
 }
 
 function rewriteHtml(html, target) {
-  const base = new URL(target);
-  const origin = base.origin;
+  const origin = target.origin;
   let out = html;
 
   out = out.replace(/https?:\/\/(?:www\.)?roblox\.com\.kg[^\s"'<>)]*/gi, (m) => proxyUrl(m));
@@ -32,18 +32,17 @@ function rewriteHtml(html, target) {
 
   out = out.replace(
     /\b(href|src|action)=(["'])(\/(?!api\/proxy)[^"']*)\2/gi,
-    (_m, attr, q, path) => `${attr}=${q}${proxyUrl(origin + path)}${q}`,
+    (_m, a, q, p) => `${a}=${q}${proxyUrl(origin + p)}${q}`,
   );
-
   out = out.replace(
     /\b(href|src|action)=(["'])((?!https?:|\/\/|\/|#|javascript:|data:|blob:)[^"']+)\2/gi,
-    (_m, attr, q, path) => `${attr}=${q}${proxyUrl(new URL(path, target).toString())}${q}`,
+    (_m, a, q, p) => `${a}=${q}${proxyUrl(new URL(p, target).toString())}${q}`,
   );
 
-  out = out.replace(/\b(poster|data-src)=(["'])([^"']+)\2/gi, (_m, attr, q, v) => {
+  out = out.replace(/\b(poster|data-src)=(["'])([^"']+)\2/gi, (_m, a, q, v) => {
     if (v.startsWith('data:') || v.startsWith('javascript:') || v.startsWith('blob:')) return _m;
     const abs = v.startsWith('http') ? v : new URL(v, target).toString();
-    return `${attr}=${q}${proxyUrl(abs)}${q}`;
+    return `${a}=${q}${proxyUrl(abs)}${q}`;
   });
 
   const rewriteSrcset = (value) =>
@@ -58,7 +57,10 @@ function rewriteHtml(html, target) {
       })
       .join(', ');
 
-  out = out.replace(/\b(srcset|imagesrcset)=(["'])([^"']+)\2/gi, (_m, attr, q, value) => `${attr}=${q}${rewriteSrcset(value)}${q}`);
+  out = out.replace(
+    /\b(srcset|imagesrcset)=(["'])([^"']+)\2/gi,
+    (_m, a, q, v) => `${a}=${q}${rewriteSrcset(v)}${q}`,
+  );
 
   out = out.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (_m, css) => `<style>${rewriteCss(css, origin)}</style>`);
   out = out.replace(/\bstyle=(["'])([^"']*)\1/gi, (_m, q, css) => `style=${q}${rewriteCss(css, origin)}${q}`);
@@ -129,11 +131,20 @@ function rewriteHtml(html, target) {
     }
   }, true);
 })();
-</script>
-`;
+</script>`;
 
   out = out.replace(/<\/head>/i, `${interceptor}</head>`);
   return out;
+}
+
+async function fetchViaUpstream(target, method, headers, body) {
+  const upstream = `${UPSTREAM}/proxy?url=${encodeURIComponent(target)}`;
+  return fetch(upstream, {
+    method,
+    headers,
+    body,
+    signal: AbortSignal.timeout(25000),
+  });
 }
 
 export default async function handler(req, res) {
@@ -160,19 +171,27 @@ export default async function handler(req, res) {
       body = Buffer.concat(chunks);
     }
 
-    const upstream = await fetch(target.toString(), {
-      method: req.method,
-      body,
-      redirect: 'manual',
-      headers: {
-        'User-Agent': UA,
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.9',
+    let upstream;
+    if (UPSTREAM) {
+      upstream = await fetchViaUpstream(target.toString(), req.method, {
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Content-Type': req.headers['content-type'] || 'application/octet-stream',
-        Referer: `${target.origin}/`,
-      },
-      signal: AbortSignal.timeout(10000),
-    });
+      }, body);
+    } else {
+      upstream = await fetch(target.toString(), {
+        method: req.method,
+        body,
+        redirect: 'manual',
+        headers: {
+          'User-Agent': UA,
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'Content-Type': req.headers['content-type'] || 'application/octet-stream',
+          Referer: `${target.origin}/`,
+        },
+        signal: AbortSignal.timeout(10000),
+      });
+    }
 
     if (upstream.status >= 300 && upstream.status < 400) {
       const loc = upstream.headers.get('location');
